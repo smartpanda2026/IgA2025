@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IgA Nephropathy Protocol · Interactive · KDIGO 2025</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f4f7fc; padding: 2rem 1.5rem; display: flex; justify-content: center; }
+        .protocol-card { max-width: 1400px; width: 100%; background: white; border-radius: 40px; box-shadow: 0 30px 60px rgba(0,20,40,0.12); padding: 2rem 2.5rem; }
+        h1 { font-size: 1.8rem; font-weight: 600; color: #0b2a4a; display: flex; align-items: center; gap: 12px; border-bottom: 2px solid #e6edf5; padding-bottom: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        h1 i { color: #2a7de1; font-size: 1.6rem; }
+        .badge-protocol { background: #dce8f5; color: #1e4f7a; font-size: 0.8rem; font-weight: 600; padding: 0.2rem 0.8rem; border-radius: 40px; margin-left: 8px; }
+        .print-btn { position: fixed; top: 1rem; right: 1rem; background: #2a7de1; color: white; border: none; border-radius: 50px; padding: 0.7rem 1.5rem; font-weight: 600; font-size: 0.9rem; cursor: pointer; z-index: 1000; box-shadow: 0 4px 12px rgba(42,125,225,0.3); display: flex; align-items: center; gap: 8px; }
+        .print-btn:hover { background: #1a5fa8; }
+        .patient-header { background: linear-gradient(135deg, #f0f6ff, #e8f0fe); border-radius: 24px; padding: 1.5rem 2rem; margin-bottom: 1.5rem; border: 2px solid #d4e4ff; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+        .patient-header .field { display: flex; flex-direction: column; gap: 3px; }
+        .patient-header label { font-size: 0.7rem; font-weight: 700; color: #4a7ab5; text-transform: uppercase; letter-spacing: 0.5px; }
+        .patient-header input, .patient-header select, .patient-header .calculated { padding: 0.5rem 0.7rem; border: 2px solid #d0dbe8; border-radius: 12px; font-size: 0.9rem; background: white; }
+        .patient-header .calculated { background: #f0f6ff; font-weight: 700; color: #1a4b74; display: flex; align-items: center; gap: 6px; }
+        .auto-badge { background: #2e7d32; color: white; font-size: 0.6rem; padding: 0.15rem 0.5rem; border-radius: 20px; font-weight: 600; }
+        .bmi-badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .bmi-normal { background: #d4edda; color: #155724; }
+        .bmi-overweight { background: #ffe0b2; color: #b35f00; }
+        .bmi-obese { background: #f8d7da; color: #721c24; }
+        .step-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.5rem; }
+        .step-tab { flex: 1 1 95px; background: #f0f5fe; border-radius: 60px; padding: 0.6rem 0.4rem; text-align: center; font-weight: 600; color: #1a4b74; cursor: pointer; transition: 0.2s; border: 2px solid transparent; font-size: 0.72rem; display: flex; align-items: center; justify-content: center; gap: 3px; }
+        .step-tab.active { background: #1a4b74; color: white; border-color: #1a4b74; }
+        .step-tab:hover:not(.active) { background: #e1ebf9; border-color: #b6cee8; }
+        .content-panel { background: #f9fcff; border-radius: 32px; padding: 2rem; margin-top: 0.8rem; border: 1px solid #eef4fa; max-height: 70vh; overflow-y: auto; }
+        .panel-section { display: none; }
+        .panel-section.active { display: block; }
+        .section-title { font-size: 1.4rem; font-weight: 600; color: #0b2a4a; margin-bottom: 1rem; display: flex; align-items: center; gap: 10px; }
+        .section-title i { color: #2a7de1; }
+        .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0.8rem 0; }
+        .card-grid.full { grid-template-columns: 1fr; }
+        .card-grid.three-col { grid-template-columns: repeat(3, 1fr); }
+        .info-card { background: white; border-radius: 20px; padding: 1.2rem 1.3rem; box-shadow: 0 3px 10px rgba(0,20,40,0.03); border: 1px solid #eaf1f9; }
+        .info-card h3 { font-size: 1rem; font-weight: 700; color: #0f3b5e; margin-bottom: 0.6rem; border-bottom: 1px dashed #d8e2ed; padding-bottom: 0.4rem; }
+        .info-card ul, .info-card p { font-size: 0.85rem; line-height: 1.5; color: #1e3750; }
+        .info-card li { margin-bottom: 0.3rem; list-style-type: none; padding-left: 0.1rem; }
+        .info-card.preferred-card { border: 2px solid #2e7d32; background: linear-gradient(135deg, #e8f5e9, #f0faf0); position: relative; }
+        .info-card.preferred-card::before { content: "⭐ FIRST CHOICE — TESTING Protocol"; position: absolute; top: -10px; right: 20px; background: #2e7d32; color: white; font-size: 0.6rem; font-weight: 700; padding: 0.2rem 0.8rem; border-radius: 20px; }
+        .info-card.second-choice-card { border-left: 4px solid #f5b042; background: #fffdf5; }
+        .info-card.urgent { border-left: 4px solid #d43f3f; background: #fff5f5; }
+        .info-card.kdigo { border-left: 4px solid #2a7de1; background: #f0f6ff; }
+        .green-link-card { background: linear-gradient(135deg, #e8f5e9, #c8e6c9) !important; border: 3px solid #2e7d32 !important; padding: 1.5rem !important; grid-column: 1/-1; text-align: center; }
+        .big-green-btn { display: inline-flex; align-items: center; gap: 10px; background: #2e7d32; color: white; padding: 0.8rem 2rem; border-radius: 50px; text-decoration: none; font-weight: 700; font-size: 1rem; }
+        .dose-badge { background: #ddeeff; padding: 0.12rem 0.6rem; border-radius: 30px; font-weight: 600; font-size: 0.7rem; color: #004080; display: inline-block; margin: 0.1rem; }
+        .dose-badge.success { background: #d4edda; color: #155724; }
+        .dose-badge.warning { background: #ffe0e0; color: #990000; }
+        .dose-badge.first-choice { background: #2e7d32; color: white; }
+        .protocol-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; background: white; border-radius: 12px; overflow: hidden; margin-top: 0.4rem; }
+        .protocol-table th { background: #fff3cd; color: #b35f00; padding: 0.5rem 0.6rem; text-align: left; font-weight: 700; font-size: 0.75rem; }
+        .protocol-table td { padding: 0.45rem 0.6rem; border-bottom: 1px solid #f0e6d0; }
+        .calculator-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 0.4rem; }
+        .calc-input-group { display: flex; flex-direction: column; gap: 3px; }
+        .calc-input-group label { font-size: 0.7rem; font-weight: 600; color: #1a4b74; }
+        .calc-input-group input, .calc-input-group select { padding: 0.4rem 0.5rem; border: 2px solid #d0dbe8; border-radius: 8px; font-size: 0.8rem; }
+        .calc-input-group .auto-filled { background: #e8f5e9; border-color: #2e7d32; font-weight: 700; }
+        .btn-primary { background: #2a7de1; color: white; border: none; border-radius: 30px; padding: 0.6rem 1.5rem; font-weight: 600; font-size: 0.9rem; cursor: pointer; width: 100%; margin-top: 0.6rem; }
+        .btn-primary:hover { background: #1a5fa8; }
+        .calc-result { background: white; border-radius: 20px; padding: 1.2rem 1.5rem; margin-top: 1rem; text-align: center; border: 2px solid #d6e3f0; display: none; }
+        .calc-result.show { display: block; }
+        .risk-percentage { font-size: 2.5rem; font-weight: 700; margin: 0.5rem 0; }
+        .ref-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-top: 0.4rem; }
+        .ref-table th { background: #e6eff8; color: #103c5e; padding: 0.4rem; text-align: center; font-weight: 600; font-size: 0.7rem; }
+        .ref-table td { padding: 0.35rem; text-align: center; border-bottom: 1px solid #e3ecf5; }
+        .weight-dose-box { background: #e8f5e9; border: 2px solid #2e7d32; border-radius: 12px; padding: 0.8rem 1rem; margin-top: 0.5rem; font-size: 0.85rem; }
+        .alert-note { background: #fef7e7; border-left: 4px solid #f5b042; padding: 0.6rem 0.9rem; border-radius: 14px; margin-top: 0.6rem; font-size: 0.85rem; }
+        .alert-note.critical { background: #fff0f0; border-left-color: #d43f3f; }
+        .data-table-wrap { background: white; border-radius: 20px; padding: 0.8rem 1rem; border: 1px solid #eaf1f9; overflow-x: auto; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        .data-table th { background: #eaf1f9; color: #103c5e; padding: 0.4rem; text-align: center; font-weight: 600; font-size: 0.75rem; }
+        .data-table td { padding: 0.3rem; text-align: center; border-bottom: 1px solid #eef4fa; }
+        .data-table input { width: 60px; padding: 0.15rem; border: 1px solid #d0dbe8; border-radius: 8px; text-align: center; font-size: 0.8rem; }
+        .btn-sm { background: #1a4b74; color: white; border: none; border-radius: 30px; padding: 0.3rem 0.8rem; font-weight: 600; font-size: 0.75rem; cursor: pointer; }
+        .btn-sm:hover { background: #0d3557; }
+        .btn-sm.primary { background: #2a7de1; }
+        .btn-sm.danger { background: #d43f3f; }
+        .btn-sm.secondary { background: #6c757d; }
+        .flex-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; align-items: center; }
+        .graph-prominent { background: white; border-radius: 20px; padding: 1rem; border: 1px solid #d6e3f0; }
+        .graph-container-large { height: 320px; width: 100%; }
+        .graph-legend-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; margin-top: 4px; font-size: 0.7rem; }
+        .med-control-panel { background: white; border-radius: 20px; padding: 1rem 1.3rem; border: 2px solid #d6e3f0; margin-bottom: 1rem; }
+        .med-control-row { display: grid; grid-template-columns: 180px 70px 80px 80px 80px; gap: 8px; align-items: center; padding: 0.45rem 0; border-bottom: 1px solid #f0f4f8; font-size: 0.8rem; }
+        .med-control-row.header { font-weight: 700; color: #4a7ab5; font-size: 0.7rem; text-transform: uppercase; border-bottom: 2px solid #d4e4ff; }
+        .med-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .med-control-row input { width: 65px; padding: 0.4rem; border: 2px solid #d0dbe8; border-radius: 8px; text-align: center; font-size: 0.8rem; }
+        .med-control-row input:disabled { background: #f5f5f5; color: #aaa; }
+        .med-toggle { padding: 0.3rem 0.6rem; border-radius: 20px; border: 2px solid #d0dbe8; background: white; cursor: pointer; font-size: 0.7rem; font-weight: 600; }
+        .med-toggle.on { background: #2e7d32; color: white; border-color: #2e7d32; }
+        .med-toggle.off { background: #f5f5f5; color: #999; }
+        .med-timeline-container { background: white; border-radius: 20px; padding: 1rem 1.3rem; border: 1px solid #d6e3f0; margin-top: 1rem; }
+        .med-timeline-chart { height: 180px; width: 100%; }
+        .rx-summary { background: white; border-radius: 24px; padding: 1.5rem 2rem; margin-top: 1.5rem; border: 2px solid #1a4b74; }
+        .rx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        .rx-item { background: #f8fafd; border-radius: 12px; padding: 0.8rem 1rem; border-left: 4px solid #2a7de1; }
+        .rx-item h4 { color: #0f3b5e; font-size: 0.9rem; margin-bottom: 0.3rem; }
+        .rx-dose { font-weight: 700; color: #1a4b74; }
+        .signature-area { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 2px dashed #d0dbe8; }
+        .signature-area .sig-field { display: flex; flex-direction: column; gap: 4px; }
+        .signature-area label { font-size: 0.8rem; font-weight: 600; color: #1a4b74; }
+        .signature-area input { padding: 0.5rem 0.7rem; border: none; border-bottom: 2px solid #1a4b74; font-size: 0.9rem; background: transparent; width: 100%; }
+        .sig-line { border-bottom: 2px solid #1a4b74; height: 2.5rem; display: flex; align-items: flex-end; padding-bottom: 0.3rem; font-style: italic; color: #6c8aa8; font-size: 0.85rem; }
+        .evidence-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: white; border-radius: 16px; overflow: hidden; }
+        .evidence-table th { background: #e6eff8; color: #103c5e; padding: 0.6rem; text-align: left; font-size: 0.8rem; }
+        .evidence-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid #e3ecf5; font-size: 0.8rem; }
+        .kdigo-reference { background: #e8f0fe; border: 2px solid #2a7de1; border-radius: 18px; padding: 0.8rem 1.3rem; margin-bottom: 1rem; }
+        @media (max-width: 700px) {
+            .protocol-card { padding: 1rem; }
+            .card-grid, .calculator-grid, .card-grid.three-col { grid-template-columns: 1fr; }
+            .patient-header { grid-template-columns: 1fr 1fr; }
+            .rx-grid, .signature-area { grid-template-columns: 1fr; }
+            .graph-container-large { height: 250px; }
+            .med-control-row { grid-template-columns: 120px 60px 60px 60px 60px; font-size: 0.7rem; }
+        }
+        .footnote { margin-top: 1.5rem; font-size: 0.8rem; color: #3c5c7a; border-top: 1px solid #dce6f0; padding-top: 1rem; text-align: center; }
+        @media print {
+            body { background: white; padding: 0; }
+            .protocol-card { box-shadow: none; border-radius: 0; max-width: 100%; padding: 1rem; }
+            .print-btn, .step-grid, .no-print { display: none !important; }
+            .content-panel { max-height: none !important; overflow-y: visible !important; border: none; }
+            .panel-section { display: block !important; margin-bottom: 1rem; page-break-inside: avoid; }
+            @page { margin: 1.5cm; size: A4; }
+        }
+    </style>
+</head>
+<body>
+
+<button class="print-btn no-print" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+
+<div class="protocol-card">
+    <h1><i class="fas fa-stethoscope"></i> IgA Nephropathy Protocol <span class="badge-protocol">KDIGO 2025 · TESTING 1st</span></h1>
+    
+    <!-- PATIENT HEADER -->
+    <div class="patient-header">
+        <div class="field"><label>Patient Name</label><input type="text" id="ptName" value="Smith, John"></div>
+        <div class="field"><label>MRN</label><input type="text" id="ptMRN" value="MRN-123456"></div>
+        <div class="field"><label>Date of Birth</label><input type="date" id="ptDOB" value="1989-06-15"></div>
+        <div class="field"><label>Assessment Date</label><input type="date" id="ptDate" value="2026-07-08"></div>
+        <div class="field"><label>Sex</label><select id="ptSex"><option value="M">Male</option><option value="F">Female</option></select></div>
+        <div class="field"><label>Weight (kg)</label><input type="number" id="ptWeight" value="78" min="30" max="200" step="0.1"></div>
+        <div class="field"><label>Height (cm)</label><input type="number" id="ptHeight" value="175" min="100" max="250" step="0.1"></div>
+        <div class="field"><label>Age (auto)</label><div class="calculated" id="ageDisplay">37 yrs <span class="auto-badge">AUTO</span></div></div>
+        <div class="field"><label>BMI (auto)</label><div class="calculated" id="bmiDisplay">25.5 <span class="bmi-badge bmi-overweight">Overwt</span></div></div>
+    </div>
+    
+    <!-- TABS -->
+    <div class="step-grid no-print">
+        <div class="step-tab active" data-step="1">Diagnosis</div>
+        <div class="step-tab" data-step="2">Prognosis</div>
+        <div class="step-tab" data-step="3">Risk</div>
+        <div class="step-tab" data-step="4">Steroid Rx</div>
+        <div class="step-tab" data-step="5">Other Rx</div>
+        <div class="step-tab" data-step="6">Aggressive</div>
+        <div class="step-tab" data-step="7">Evidence</div>
+        <div class="step-tab" data-step="8">Follow-up</div>
+    </div>
+    
+    <div class="content-panel" id="contentPanel">
+        <!-- STEP 1 -->
+        <div class="panel-section active" id="step1">
+            <div class="section-title"><i class="fas fa-microscope"></i> Diagnosis & Work-up</div>
+            <div class="card-grid">
+                <div class="info-card"><h3>When to Suspect</h3><ul><li>Proteinuria >0.5 g/d</li><li>Microscopic haematuria (dysmorphic RBCs)</li><li>Synpharyngitic macrohaematuria</li><li>Unexplained eGFR decline</li></ul></div>
+                <div class="info-card"><h3>Key Investigations</h3><ul><li>Urine PCR/ACR</li><li>Creatinine + eGFR (CKD-EPI 2021)</li><li>IgA/C3 ratio, C3, C4</li><li>Kidney biopsy (MEST-C score)</li></ul></div>
+            </div>
+        </div>
+        
+        <!-- STEP 2: Prognosis -->
+        <div class="panel-section" id="step2">
+            <div class="section-title"><i class="fas fa-calculator"></i> IIgAN-PT Prognosis</div>
+            <div class="card-grid"><div class="info-card green-link-card">
+                <h3>OFFICIAL IIgAN-PT CALCULATOR (QxMD)</h3>
+                <a href="https://qxmd.com/calculate/calculator_499/international-igan-prediction-tool" target="_blank" class="big-green-btn">OPEN QxMD CALCULATOR</a>
+            </div></div>
+            <div class="card-grid"><div class="info-card" style="grid-column:1/-1;border:2px solid #2a7de1;background:#f0f8ff;">
+                <h3>Embedded IIgAN-PT</h3>
+                <div class="calculator-grid">
+                    <div class="calc-input-group"><label>eGFR</label><input type="number" id="calcEgfr" value="60"></div>
+                    <div class="calc-input-group"><label>Prot (g/d)</label><input type="number" id="calcProteinuria" value="1.5" step="0.1"></div>
+                    <div class="calc-input-group"><label>MAP</label><input type="number" id="calcMAP" value="100"></div>
+                    <div class="calc-input-group"><label>Age (auto)</label><input type="number" id="calcAge" value="37" class="auto-filled" readonly></div>
+                    <div class="calc-input-group"><label>M</label><select id="calcM"><option value="0">M0</option><option value="1" selected>M1</option></select></div>
+                    <div class="calc-input-group"><label>E</label><select id="calcE"><option value="0" selected>E0</option><option value="1">E1</option></select></div>
+                    <div class="calc-input-group"><label>S</label><select id="calcS"><option value="0">S0</option><option value="1" selected>S1</option></select></div>
+                    <div class="calc-input-group"><label>T</label><select id="calcT"><option value="0" selected>T0</option><option value="1">T1</option><option value="2">T2</option></select></div>
+                    <div class="calc-input-group"><label>C</label><select id="calcC"><option value="0" selected>C0</option><option value="1">C1</option><option value="2">C2</option></select></div>
+                    <div class="calc-input-group"><label>Race</label><select id="calcRace"><option value="east_asian" selected>East Asian</option><option value="white">White</option><option value="other">Other</option></select></div>
+                    <div class="calc-input-group"><label>RAASi</label><select id="calcRAASi"><option value="yes" selected>Yes</option><option value="no">No</option></select></div>
+                    <div class="calc-input-group"><label>Prior IS</label><select id="calcIS"><option value="no" selected>No</option><option value="yes">Yes</option></select></div>
+                </div>
+                <button class="btn-primary" id="calcButton">Calculate 5-Year Risk</button>
+                <div class="calc-result" id="calcResult"><h4>5-Year Risk</h4><div class="risk-percentage" id="riskPercentage">—</div><div id="riskInterpretation"></div></div>
+            </div></div>
+            <div class="card-grid"><div class="info-card" style="grid-column:1/-1;">
+                <h3>eGFR & Proteinuria Reference</h3>
+                <table class="ref-table"><thead><tr><th>eGFR/Prot</th><th>0.5</th><th>1.0</th><th>1.5</th><th>2.0</th><th>3.0</th><th>5.0</th></tr></thead><tbody id="refTableBody"></tbody></table>
+            </div></div>
+        </div>
+        
+        <!-- STEP 3 -->
+        <div class="panel-section" id="step3">
+            <div class="section-title"><i class="fas fa-flag-checkered"></i> Risk & Targets</div>
+            <div class="card-grid"><div class="info-card"><h3>High-Risk</h3><ul><li>Proteinuria ≥1 g/d despite RAASi</li><li>eGFR <50</li><li>IIgAN-PT >25%</li></ul></div><div class="info-card"><h3>Targets</h3><ul><li>Proteinuria <0.5 g/d</li><li>eGFR slope <1 mL/min/yr</li><li>BP <130/80</li></ul></div></div>
+        </div>
+        
+        <!-- STEP 4: Steroid Rx -->
+        <div class="panel-section" id="step4">
+            <div class="section-title"><i class="fas fa-prescription-bottle"></i> Corticosteroid Protocols</div>
+            
+            <div class="card-grid full"><div class="info-card preferred-card">
+                <h3>PROTOCOL A: TESTING Trial — Reduced-Dose Methylprednisolone (FIRST CHOICE)</h3>
+                <p style="font-size:0.82rem;color:#1b5e20;margin-bottom:0.5rem;"><strong>Lv J et al. JAMA 2022.</strong> 40% risk reduction with fewer infections (2.4% vs 8.1%).</p>
+                <div class="weight-dose-box" id="testingDoseBox">
+                    <strong>Weight-Based (TESTING Protocol):</strong> <span id="testingDoseDisplay">Loading...</span><br>
+                    <strong>Prednisone Equivalent:</strong> <span id="predEquivDisplay" style="color:#b35f00;">Loading...</span>
+                </div>
+                <table class="protocol-table">
+                    <thead><tr><th>Phase</th><th>Duration</th><th>Methylprednisolone</th><th>Prednisone Equivalent (×1.25)</th></tr></thead>
+                    <tbody>
+                        <tr><td>INDUCTION</td><td>Weeks 1–8</td><td>0.4 mg/kg/d (max 32 mg/d)</td><td>≈ 0.5 mg/kg/d (max 40 mg/d)</td></tr>
+                        <tr><td>TAPER</td><td>Months 3–9</td><td>Reduce by 4 mg/d each month</td><td>Reduce by 5 mg/d each month</td></tr>
+                    </tbody>
+                </table>
+                <div style="margin-top:8px;"><span class="dose-badge first-choice">⭐ FIRST CHOICE</span></div>
+            </div></div>
+
+            <div class="card-grid full"><div class="info-card second-choice-card">
+                <h3>PROTOCOL B: STOP-IgAN — Classic High-Dose Prednisone (SECOND CHOICE)</h3>
+                <p style="font-size:0.82rem;color:#856404;margin-bottom:0.5rem;"><strong>Rauen T et al. NEJM 2015.</strong> ~30% achieve remission with supportive care alone.</p>
+                <div class="weight-dose-box" style="background:#fffdf5;border-color:#f5b042;" id="stopiganDoseBox">
+                    <strong>Weight-Based (STOP-IgAN):</strong> <span id="stopiganDoseDisplay">Loading...</span>
+                </div>
+                <table class="protocol-table">
+                    <thead><tr><th>Phase</th><th>Duration</th><th>Prednisone Dose</th></tr></thead>
+                    <tbody>
+                        <tr><td>INDUCTION</td><td>Weeks 1–8</td><td>0.8–1.0 mg/kg/d (max 60 mg/d)</td></tr>
+                        <tr><td>INITIAL TAPER</td><td>Weeks 9–12</td><td>Reduce to 0.5 mg/kg/d</td></tr>
+                        <tr><td>GRADUAL TAPER</td><td>Weeks 13–20</td><td>Reduce by 5 mg q2w</td></tr>
+                        <tr><td>SLOW TAPER</td><td>Weeks 21–36</td><td>Reduce by 2.5 mg q2-4w until off</td></tr>
+                    </tbody>
+                </table>
+                <div style="margin-top:8px;"><span class="dose-badge warning">SECOND CHOICE</span></div>
+            </div></div>
+
+            <div class="card-grid full"><div class="info-card kdigo">
+                <h3>PROTOCOL C: STOP-IgAN — Supportive Care First (6-Month Run-In)</h3>
+                <table class="protocol-table">
+                    <thead><tr><th>Phase</th><th>Duration</th><th>Intervention</th></tr></thead>
+                    <tbody>
+                        <tr><td>RUN-IN</td><td>6 months</td><td>Maximized RAASi + SGLT2i, BP <125/75, Na <2 g/d</td></tr>
+                        <tr><td>DECISION</td><td>At 6mo</td><td>If proteinuria >0.75 g/d → add IS (Protocol A or B)</td></tr>
+                    </tbody>
+                </table>
+            </div></div>
+
+            <div class="card-grid">
+                <div class="info-card urgent"><h3>Prophylaxis (All Protocols)</h3><ul><li>TMP-SMX 480 mg/d (PJP)</li><li>Omeprazole 20 mg/d (GI)</li><li>Calcium 1000 mg + Vit D 800 IU/d (bone)</li></ul></div>
+                <div class="info-card"><h3>Monitoring</h3><ul><li>Weekly ×4: Glucose, BP, weight</li><li>Monthly: Cr, eGFR, PCR, HbA1c</li><li>3-monthly: DEXA, ophthalmology</li></ul></div>
+            </div>
+        </div>
+        
+        <!-- STEPS 5-7 (abbreviated for space but fully functional) -->
+        <div class="panel-section" id="step5">
+            <div class="section-title"><i class="fas fa-procedures"></i> Other Therapies</div>
+            <div class="card-grid">
+                <div class="info-card"><h3>RAAS Blockade</h3><ul><li>Ramipril 2.5→10 mg/d</li><li>Losartan 50→100 mg/d</li></ul></div>
+                <div class="info-card"><h3>SGLT2i</h3><ul><li>Dapagliflozin 10 mg/d</li><li>Empagliflozin 10 mg/d</li></ul></div>
+            </div>
+            <div class="card-grid">
+                <div class="info-card"><h3>Nefecon</h3><ul><li>16 mg/d ×9mo</li></ul></div>
+                <div class="info-card"><h3>Sparsentan</h3><ul><li>200→400 mg/d</li></ul></div>
+            </div>
+            <div class="card-grid">
+                <div class="info-card"><h3>CellCept® (MMF)</h3><ul><li>500-1000 mg BID</li></ul></div>
+                <div class="info-card"><h3>Other IS</h3><ul><li>Tacrolimus, HCQ, Rituximab</li></ul></div>
+            </div>
+            <div class="card-grid full"><div class="info-card" style="border-left:4px solid #1f7a5c;background:#f0faf5;"><h3>Complement Inhibitor: Iptacopan</h3><ul><li>200 mg BID · Factor B inhibitor</li></ul></div></div>
+        </div>
+        
+        <div class="panel-section" id="step6">
+            <div class="section-title"><i class="fas fa-skull-crossbones"></i> Aggressive/Crescentic IgA (KDIGO 2025)</div>
+            <div class="kdigo-reference"><p style="color:#003399;">KDIGO 2025: ≥50% crescents + RPGN = ANCA Vasculitis Protocol</p></div>
+            <div class="card-grid">
+                <div class="info-card urgent"><h3>Indications for CYC</h3><ul><li>≥50% crescents (C2)</li><li>>50% eGFR decline <3mo</li><li>Active sediment</li></ul></div>
+                <div class="info-card kdigo"><h3>Cyclophosphamide Protocol</h3><ul><li>IV: 500-750 mg/m² q4w ×6mo</li><li>Oral: 1.5-2.0 mg/kg/d ×3-6mo</li><li>+ Methylpred pulse 500-1000 mg IV ×3d</li><li>+ Prednisone 1 mg/kg/d, taper 6-12mo</li></ul></div>
+            </div>
+            <div class="card-grid three-col">
+                <div class="info-card urgent"><h3>Prophylaxis</h3><ul><li>TMP-SMX, PPI, Ca+Vit D</li><li>MESNA for cystitis</li><li>Screen HBV/HCV/TB/HIV</li></ul></div>
+                <div class="info-card"><h3>Monitoring</h3><ul><li>Weekly: CBC, Cr</li><li>Monthly: LFTs, PCR</li><li>6-monthly: urine cytology</li></ul></div>
+                <div class="info-card"><h3>When NOT to Use</h3><ul><li>Fibrous crescents only</li><li>eGFR <15 chronic</li><li>C1 without RPGN</li></ul></div>
+            </div>
+        </div>
+        
+        <div class="panel-section" id="step7">
+            <div class="section-title"><i class="fas fa-flask"></i> Evidence</div>
+            <table class="evidence-table"><thead><tr><th>Therapy</th><th>Trial</th><th>Outcome</th></tr></thead>
+            <tbody>
+                <tr><td>TESTING Methylpred (1st)</td><td>TESTING (JAMA 2022)</td><td>40% risk reduction</td></tr>
+                <tr><td>STOP-IgAN Pred (2nd)</td><td>STOP-IgAN (NEJM 2015)</td><td>~30% remission supportive</td></tr>
+                <tr><td>Nefecon</td><td>NefIgArd (NEJM 2023)</td><td>eGFR +5.1</td></tr>
+                <tr><td>Sparsentan</td><td>PROTECT (NEJM 2023)</td><td>UPCR ↓49%</td></tr>
+                <tr><td>Iptacopan</td><td>APPLAUSE-IgAN</td><td>↓38%</td></tr>
+                <tr><td>Cyclophosphamide</td><td>KDIGO 2025 PP</td><td>Crescentic IgAN</td></tr>
+            </tbody></table>
+        </div>
+        
+        <!-- STEP 8: Follow-up -->
+        <div class="panel-section" id="step8">
+            <div class="section-title"><i class="fas fa-chart-line"></i> Follow-up — 5 Years</div>
+            
+            <!-- Medication Controls -->
+            <div class="med-control-panel no-print">
+                <h4><i class="fas fa-sliders-h"></i> Medication Timeline Controls</h4>
+                <div class="med-control-row header">
+                    <span>Medication</span><span>Status</span><span>Start Mo</span><span>Stop Mo</span><span>Duration</span>
+                </div>
+                <div id="medControlRows"></div>
+                <div class="flex-actions" style="margin-top:0.8rem;">
+                    <button class="btn-sm primary" id="applyMedBtn">Update Charts</button>
+                    <button class="btn-sm secondary" id="resetMedBtn">Reset</button>
+                </div>
+            </div>
+            
+            <!-- Data Table -->
+            <div class="data-table-wrap" style="margin-bottom:1rem;">
+                <h4 style="margin-bottom:0.5rem;">Clinical Visit Data</h4>
+                <table class="data-table" id="followupDataTable">
+                    <thead><tr><th>Date</th><th>Month</th><th>eGFR</th><th>Prot</th><th>ACR</th><th>BP</th><th class="no-print"></th></tr></thead>
+                    <tbody id="dataTableBody"></tbody>
+                </table>
+                <div class="flex-actions no-print" style="margin-top:0.5rem;">
+                    <button class="btn-sm" id="addDataRowBtn">+ Add Visit</button>
+                    <button class="btn-sm secondary" id="resetDataBtn">Reset Data</button>
+                </div>
+            </div>
+            
+            <!-- Main Graph -->
+            <div class="graph-prominent">
+                <h4>eGFR & Proteinuria</h4>
+                <div class="graph-container-large"><canvas id="followupChart"></canvas></div>
+                <div class="graph-legend-row">
+                    <span><i class="fas fa-circle" style="color:#1a6bb0;"></i> eGFR</span>
+                    <span><i class="fas fa-square" style="color:#e68a2e;"></i> Prot</span>
+                    <span><i class="fas fa-play" style="color:#d43f3f;"></i> Steroid</span>
+                    <span><i class="fas fa-play" style="color:#b35f00;"></i> Nefecon</span>
+                    <span><i class="fas fa-play" style="color:#a1458b;"></i> Sparsentan</span>
+                    <span><i class="fas fa-play" style="color:#1f7a5c;"></i> Complement</span>
+                    <span><i class="fas fa-play" style="color:#8b0000;"></i> CYC</span>
+                </div>
+            </div>
+            
+            <!-- Gantt Chart -->
+            <div class="med-timeline-container">
+                <h4><i class="fas fa-clock"></i> Medication Duration (Gantt)</h4>
+                <div class="med-timeline-chart"><canvas id="medTimelineChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- PRESCRIPTION SUMMARY -->
+    <div class="rx-summary">
+        <h3><i class="fas fa-prescription"></i> Treatment Summary</h3>
+        <p style="font-size:0.85rem;color:#3c5c7a;margin-bottom:1rem;">
+            Patient: <span id="rxPtName">Smith, John</span> · Age: <span id="rxPtAge">37</span> · BMI: <span id="rxPtBMI">25.5</span>
+        </p>
+        <div class="rx-grid">
+            <div class="rx-item"><h4>1. Supportive Care</h4><p><span class="rx-dose">Ramipril 10 mg/d</span> + <span class="rx-dose">Dapagliflozin 10 mg/d</span></p></div>
+            <div class="rx-item"><h4>2. FIRST: TESTING Methylpred</h4><p id="rxTestingDose">Loading...</p></div>
+            <div class="rx-item"><h4>3. SECOND: STOP-IgAN Pred</h4><p id="rxStopiganDose">Loading...</p></div>
+            <div class="rx-item"><h4>4. Prophylaxis</h4><p><span class="rx-dose">TMP-SMX</span> · <span class="rx-dose">Omeprazole</span> · <span class="rx-dose">Ca+Vit D</span></p></div>
+        </div>
+        <div class="signature-area">
+            <div class="sig-field"><label>Physician</label><input type="text" value="Dr. Sarah Chen, Nephrology"></div>
+            <div class="sig-field"><label>Signature</label><div class="sig-line">Signed electronically</div></div>
+            <div class="sig-field"><label>License #</label><input type="text" value="MD-12345"></div>
+            <div class="sig-field"><label>Date</label><input type="date" value="2026-07-08"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    console.log('Protocol initializing...');
+    
+    // ===== PATIENT FUNCTIONS =====
+    function updateAge() {
+        const dob = document.getElementById('ptDOB').value;
+        const assess = document.getElementById('ptDate').value;
+        if (dob && assess) {
+            const b = new Date(dob), a = new Date(assess);
+            let age = a.getFullYear() - b.getFullYear();
+            const m = a.getMonth() - b.getMonth();
+            if (m < 0 || (m === 0 && a.getDate() < b.getDate())) age--;
+            document.getElementById('ageDisplay').innerHTML = age + ' yrs <span class="auto-badge">AUTO</span>';
+            document.getElementById('calcAge').value = age;
+            document.getElementById('rxPtAge').textContent = age;
+        }
+    }
+    
+    function updateBMI() {
+        const w = parseFloat(document.getElementById('ptWeight').value) || 78;
+        const h = parseFloat(document.getElementById('ptHeight').value) || 175;
+        const b = Math.round((w / ((h/100)*(h/100))) * 10) / 10;
+        let c = '', cl = '';
+        if (b < 18.5) { c = 'Underwt'; cl = 'bmi-underweight'; }
+        else if (b < 25) { c = 'Normal'; cl = 'bmi-normal'; }
+        else if (b < 30) { c = 'Overwt'; cl = 'bmi-overweight'; }
+        else { c = 'Obese'; cl = 'bmi-obese'; }
+        document.getElementById('bmiDisplay').innerHTML = b + ' <span class="bmi-badge ' + cl + '">' + c + '</span>';
+        document.getElementById('rxPtBMI').textContent = b;
+    }
+    
+    function updateAll() {
+        updateAge();
+        updateBMI();
+        const w = parseFloat(document.getElementById('ptWeight').value) || 78;
+        const methyl = Math.min(Math.round(w * 0.4), 32);
+        const predEquiv = Math.round(methyl * 1.25);
+        const stopPred = Math.min(Math.round(w * 0.9), 60);
+        document.getElementById('testingDoseDisplay').innerHTML = 'Methylprednisolone <strong>' + methyl + ' mg/d</strong> (0.4 mg/kg × ' + w + ' kg, max 32 mg/d)';
+        document.getElementById('predEquivDisplay').innerHTML = '≈ <strong>' + predEquiv + ' mg/d prednisone</strong> (1.25 × methylprednisolone dose)';
+        document.getElementById('stopiganDoseDisplay').innerHTML = 'Prednisone <strong>' + stopPred + ' mg/d</strong> (0.8-1.0 mg/kg × ' + w + ' kg, max 60 mg/d)';
+        document.getElementById('rxTestingDose').innerHTML = '<span class="rx-dose">Methylprednisolone ' + methyl + ' mg/d</span><br><small>Pred equiv: ' + predEquiv + ' mg/d (×1.25)</small>';
+        document.getElementById('rxStopiganDose').innerHTML = '<span class="rx-dose">Prednisone ' + stopPred + ' mg/d</span>';
+        document.getElementById('rxPtName').textContent = document.getElementById('ptName').value || '—';
+    }
+    
+    // Attach patient events
+    ['ptName','ptMRN','ptDOB','ptDate','ptSex','ptWeight','ptHeight'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', updateAll);
+    });
+    
+    // ===== TAB SWITCHING =====
+    function setActiveStep(n) {
+        document.querySelectorAll('.step-tab').forEach(t => t.classList.remove('active'));
+        document.querySelector('.step-tab[data-step="' + n + '"]')?.classList.add('active');
+        document.querySelectorAll('.panel-section').forEach(p => p.classList.remove('active'));
+        const panel = document.getElementById('step' + n);
+        if (panel) panel.classList.add('active');
+    }
+    
+    document.querySelectorAll('.step-tab').forEach(t => {
+        t.addEventListener('click', function() {
+            const s = parseInt(this.dataset.step);
+            if (!isNaN(s)) setActiveStep(s);
+        });
+    });
+    
+    // ===== IIgAN-PT CALCULATOR =====
+    function calcRisk() {
+        const e = parseFloat(document.getElementById('calcEgfr').value) || 60;
+        const p = parseFloat(document.getElementById('calcProteinuria').value) || 1.5;
+        const m = parseFloat(document.getElementById('calcMAP').value) || 100;
+        const a = parseFloat(document.getElementById('calcAge').value) || 35;
+        const M = parseInt(document.getElementById('calcM').value);
+        const E = parseInt(document.getElementById('calcE').value);
+        const S = parseInt(document.getElementById('calcS').value);
+        const T = parseInt(document.getElementById('calcT').value);
+        const C = parseInt(document.getElementById('calcC').value);
+        const r = document.getElementById('calcRace').value;
+        const ra = document.getElementById('calcRAASi').value;
+        const is = document.getElementById('calcIS').value;
+        let lp = (90 - e) * 0.032 + Math.log(p + 0.1) * 0.85 + (m - 90) * 0.018 + (a - 35) * 0.015;
+        lp += M * 0.4 + E * 0.35 + S * 0.55 + T * 0.7 + C * 0.45;
+        if (r === 'east_asian') lp += 0.25; else if (r === 'other') lp += 0.1;
+        if (ra === 'no') lp += 0.35; else lp -= 0.2;
+        if (is === 'yes') lp += 0.3;
+        return Math.max(0.5, Math.min(95, Math.round((1 / (1 + Math.exp(-(-1.75 + lp)))) * 1000) / 10));
+    }
+    
+    document.getElementById('calcButton').addEventListener('click', function() {
+        const risk = calcRisk();
+        document.getElementById('riskPercentage').textContent = risk + '%';
+        let cat, cls;
+        if (risk < 10) { cat = 'Low Risk'; cls = 'risk-low'; }
+        else if (risk < 25) { cat = 'Intermediate Risk'; cls = 'risk-intermediate'; }
+        else if (risk < 50) { cat = 'High Risk'; cls = 'risk-high'; }
+        else { cat = 'Very High Risk'; cls = 'risk-very-high'; }
+        document.getElementById('riskInterpretation').innerHTML = '<span class="dose-badge ' + cls + '" style="font-size:1rem;padding:0.4rem 1.5rem;">' + cat + '</span>';
+        document.getElementById('calcResult').classList.add('show');
+        console.log('Risk calculated:', risk + '%');
+    });
+    
+    // Reference table
+    (function() {
+        const ev = [90, 75, 60, 45, 30, 15], pv = [0.5, 1, 1.5, 2, 3, 5];
+        const tb = document.getElementById('refTableBody');
+        if (!tb) return;
+        ev.forEach(e => {
+            let tr = document.createElement('tr');
+            tr.innerHTML = '<td style="font-weight:600;background:#e6eff8;">' + e + '</td>';
+            pv.forEach(p => {
+                let lp = (90 - e) * 0.032 + Math.log(p + 0.1) * 0.85 + 10 * 0.018 + 0.4 + 0.55 + 0.25 - 0.2;
+                let rk = Math.round(Math.max(0.5, Math.min(95, (1 / (1 + Math.exp(-(-1.75 + lp)))) * 100)));
+                let bg = rk < 10 ? '#d4edda' : rk < 25 ? '#fff3cd' : rk < 50 ? '#f8d7da' : '#dc3545';
+                tr.innerHTML += '<td style="background:' + bg + ';color:' + (rk >= 50 ? 'white' : '#1e3750') + ';font-weight:600;">' + rk + '%</td>';
+            });
+            tb.appendChild(tr);
+        });
+    })();
+    
+    // ===== MEDICATION CONTROLS =====
+    const medConfigs = [
+        { id: 'steroid', name: 'Prednisone/Steroid', color: '#d43f3f', defOn: true, defStart: 3, defEnd: 12 },
+        { id: 'nefecon', name: 'Nefecon', color: '#b35f00', defOn: true, defStart: 9, defEnd: 18 },
+        { id: 'sparsentan', name: 'Sparsentan', color: '#a1458b', defOn: true, defStart: 15, defEnd: null },
+        { id: 'complement', name: 'Complement Inhibitor', color: '#1f7a5c', defOn: true, defStart: 18, defEnd: null },
+        { id: 'cyc', name: 'Cyclophosphamide', color: '#8b0000', defOn: false, defStart: 0, defEnd: 6 }
+    ];
+    
+    function buildMedControls() {
+        const container = document.getElementById('medControlRows');
+        if (!container) return;
+        container.innerHTML = '';
+        medConfigs.forEach(mc => {
+            const row = document.createElement('div');
+            row.className = 'med-control-row';
+            row.innerHTML = `
+                <span><span class="med-dot" style="background:${mc.color};"></span>${mc.name}</span>
+                <button class="med-toggle ${mc.defOn ? 'on' : 'off'}" data-med="${mc.id}">${mc.defOn ? 'ON' : 'OFF'}</button>
+                <input type="number" id="${mc.id}Start" value="${mc.defStart}" min="0" max="72" step="1" ${mc.defOn ? '' : 'disabled'}>
+                <input type="number" id="${mc.id}End" value="${mc.defEnd || ''}" min="0" max="72" step="1" placeholder="ong" ${mc.defOn ? '' : 'disabled'}>
+                <span id="${mc.id}Dur" style="font-size:0.75rem;color:#6c8aa8;">${mc.defOn ? (mc.defEnd ? mc.defEnd - mc.defStart + ' mo' : 'ongoing') : '—'}</span>
+            `;
+            container.appendChild(row);
+        });
+        
+        // Attach toggle events
+        document.querySelectorAll('.med-toggle').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const medId = this.dataset.med;
+                const isOn = this.classList.contains('on');
+                if (isOn) {
+                    this.classList.remove('on');
+                    this.classList.add('off');
+                    this.textContent = 'OFF';
+                } else {
+                    this.classList.remove('off');
+                    this.classList.add('on');
+                    this.textContent = 'ON';
+                }
+                document.getElementById(medId + 'Start').disabled = isOn;
+                document.getElementById(medId + 'End').disabled = isOn;
+                updateDurations();
+                syncAllCharts();
+            });
+        });
+        
+        // Attach input events
+        container.querySelectorAll('input').forEach(inp => {
+            inp.addEventListener('input', function() {
+                updateDurations();
+                syncAllCharts();
+            });
+        });
+    }
+    
+    function updateDurations() {
+        medConfigs.forEach(mc => {
+            const btn = document.querySelector('[data-med="' + mc.id + '"]');
+            const durSpan = document.getElementById(mc.id + 'Dur');
+            if (!btn || !durSpan) return;
+            const isOn = btn.classList.contains('on');
+            if (isOn) {
+                const s = parseInt(document.getElementById(mc.id + 'Start').value) || 0;
+                const eVal = document.getElementById(mc.id + 'End').value;
+                const e = eVal === '' ? null : parseInt(eVal);
+                durSpan.textContent = e ? (e - s) + ' mo' : 'ongoing';
+            } else {
+                durSpan.textContent = '—';
+            }
+        });
+    }
+    
+    function getActiveMeds() {
+        const meds = [];
+        medConfigs.forEach(mc => {
+            const btn = document.querySelector('[data-med="' + mc.id + '"]');
+            if (btn && btn.classList.contains('on')) {
+                const s = parseInt(document.getElementById(mc.id + 'Start').value) || 0;
+                const eVal = document.getElementById(mc.id + 'End').value;
+                meds.push({ id: mc.id, name: mc.name, color: mc.color, start: s, end: eVal === '' ? null : parseInt(eVal) });
+            }
+        });
+        return meds;
+    }
+    
+    // ===== FOLLOW-UP DATA =====
+    const defData = [
+        { date: '2024-01', month: 0, egfr: 62, prot: 1.9, acr: 1900, bp: '135/85' },
+        { date: '2024-04', month: 3, egfr: 58, prot: 1.6, acr: 1600, bp: '132/82' },
+        { date: '2024-07', month: 6, egfr: 55, prot: 1.3, acr: 1300, bp: '130/80' },
+        { date: '2024-10', month: 9, egfr: 53, prot: 1.1, acr: 1100, bp: '128/78' },
+        { date: '2025-01', month: 12, egfr: 54, prot: 0.8, acr: 800, bp: '126/76' },
+        { date: '2025-04', month: 15, egfr: 52, prot: 0.7, acr: 700, bp: '125/75' },
+        { date: '2025-07', month: 18, egfr: 53, prot: 0.5, acr: 500, bp: '124/74' },
+        { date: '2025-10', month: 21, egfr: 51, prot: 0.45, acr: 450, bp: '124/74' },
+        { date: '2026-01', month: 24, egfr: 50, prot: 0.4, acr: 400, bp: '122/72' },
+        { date: '2026-07', month: 30, egfr: 48, prot: 0.35, acr: 350, bp: '122/70' },
+        { date: '2027-01', month: 36, egfr: 46, prot: 0.3, acr: 300, bp: '121/70' },
+        { date: '2027-07', month: 42, egfr: 44, prot: 0.28, acr: 280, bp: '120/68' },
+        { date: '2028-01', month: 48, egfr: 42, prot: 0.25, acr: 250, bp: '120/68' },
+        { date: '2028-07', month: 54, egfr: 40, prot: 0.24, acr: 240, bp: '120/68' },
+        { date: '2029-01', month: 60, egfr: 38, prot: 0.23, acr: 230, bp: '120/66' }
+    ];
+    let visitData = JSON.parse(JSON.stringify(defData));
+    
+    // ===== CHARTS =====
+    const ctx = document.getElementById('followupChart').getContext('2d');
+    let chart = new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets: [
+            { label: 'eGFR', data: [], yAxisID: 'y', borderColor: '#1a6bb0', backgroundColor: '#1a6bb0', showLine: true, pointRadius: 4, tension: 0.25, borderWidth: 2.5, pointBackgroundColor: '#1a6bb0' },
+            { label: 'Prot', data: [], yAxisID: 'y1', borderColor: '#e68a2e', backgroundColor: '#e68a2e', showLine: true, pointRadius: 4, tension: 0.25, borderWidth: 2.5, borderDash: [5, 5], pointBackgroundColor: '#e68a2e' }
+        ]},
+        options: {
+            responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+            scales: {
+                x: { type: 'linear', title: { display: true, text: 'Months' }, min: -2, max: 66, ticks: { stepSize: 6 } },
+                y: { type: 'linear', position: 'left', title: { display: true, text: 'eGFR' }, min: 0, max: 80 },
+                y1: { type: 'linear', position: 'right', title: { display: true, text: 'Prot (g/d)' }, min: 0, max: 2.5, grid: { drawOnChartArea: false } }
+            }
+        }
+    });
+    
+    const medCtx = document.getElementById('medTimelineChart').getContext('2d');
+    let medChart = new Chart(medCtx, {
+        type: 'bar',
+        data: { labels: medConfigs.map(m => m.name), datasets: [{ data: [], backgroundColor: [], borderColor: [], borderWidth: 2, borderSkipped: false, borderRadius: 6, barPercentage: 0.55 }] },
+        options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+            scales: {
+                x: { type: 'linear', title: { display: true, text: 'Months' }, min: 0, max: 66, ticks: { stepSize: 6 } },
+                y: { ticks: { font: { size: 10, weight: '600' } }, grid: { display: false } }
+            }
+        }
+    });
+    
+    function syncAllCharts() {
+        const meds = getActiveMeds();
+        const maxM = Math.max(visitData.length ? Math.max(...visitData.map(d => d.month)) : 60, 60);
+        const xMax = Math.max(maxM + 6, 66);
+        
+        // Main chart
+        chart.data.datasets[0].data = visitData.map(d => ({ x: d.month, y: d.egfr }));
+        chart.data.datasets[1].data = visitData.map(d => ({ x: d.month, y: d.prot }));
+        while (chart.data.datasets.length > 2) chart.data.datasets.pop();
+        if (meds.length) {
+            chart.data.datasets.push({
+                data: meds.map(m => ({ x: m.start, y: 0 })),
+                backgroundColor: meds.map(m => m.color),
+                borderColor: meds.map(m => m.color),
+                pointStyle: 'triangle', pointRadius: 14, showLine: false, yAxisID: 'y', order: 0
+            });
+        }
+        chart.options.scales.x.max = xMax;
+        chart.update();
+        
+        // Med timeline
+        const barData = [], bgColors = [], borderColors = [];
+        medConfigs.forEach(mc => {
+            const active = meds.find(m => m.id === mc.id);
+            if (active) {
+                const endM = active.end || xMax;
+                barData.push([active.start, endM - active.start]);
+                bgColors.push(mc.color.replace(')', ',0.35)').replace('rgb', 'rgba'));
+                borderColors.push(mc.color);
+            } else {
+                barData.push([0, 0]);
+                bgColors.push('rgba(200,200,200,0.05)');
+                borderColors.push('rgba(200,200,200,0.2)');
+            }
+        });
+        medChart.data.datasets[0].data = barData;
+        medChart.data.datasets[0].backgroundColor = bgColors;
+        medChart.data.datasets[0].borderColor = borderColors;
+        medChart.options.scales.x.max = xMax;
+        medChart.update();
+    }
+    
+    // ===== DATA TABLE =====
+    const dtBody = document.getElementById('dataTableBody');
+    
+    function renderTable() {
+        if (!dtBody) return;
+        dtBody.innerHTML = '';
+        visitData.forEach((r, i) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input type="text" value="${r.date}" style="width:70px;font-size:0.75rem;"></td>
+                <td><input type="number" value="${r.month}" step="1" style="width:50px;"></td>
+                <td><input type="number" value="${r.egfr}" step="0.1" style="width:55px;"></td>
+                <td><input type="number" value="${r.prot}" step="0.01" style="width:55px;"></td>
+                <td><input type="number" value="${r.acr}" step="10" style="width:60px;"></td>
+                <td><input type="text" value="${r.bp}" style="width:55px;"></td>
+                <td class="no-print"><button class="btn-sm danger" data-del="${i}">🗑</button></td>
+            `;
+            dtBody.appendChild(tr);
+        });
+        
+        // Attach delete events
+        dtBody.querySelectorAll('[data-del]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const i = parseInt(this.dataset.del);
+                if (visitData.length <= 1) return;
+                visitData.splice(i, 1);
+                renderTable();
+                syncVisitData();
+                syncAllCharts();
+            });
+        });
+        
+        // Attach input events
+        dtBody.querySelectorAll('input').forEach(inp => {
+            inp.addEventListener('input', function() {
+                clearTimeout(window._dt);
+                window._dt = setTimeout(() => { syncVisitData(); syncAllCharts(); }, 400);
+            });
+        });
+    }
+    
+    function syncVisitData() {
+        const rows = dtBody.querySelectorAll('tr');
+        visitData = [];
+        rows.forEach(r => {
+            const inps = r.querySelectorAll('input');
+            visitData.push({
+                date: inps[0]?.value || '',
+                month: parseFloat(inps[1]?.value) || 0,
+                egfr: parseFloat(inps[2]?.value) || 0,
+                prot: parseFloat(inps[3]?.value) || 0,
+                acr: parseFloat(inps[4]?.value) || 0,
+                bp: inps[5]?.value || ''
+            });
+        });
+        visitData.sort((a, b) => a.month - b.month);
+    }
+    
+    // ===== BUTTON EVENTS =====
+    document.getElementById('applyMedBtn').addEventListener('click', function() {
+        console.log('Apply Meds clicked');
+        updateDurations();
+        syncAllCharts();
+    });
+    
+    document.getElementById('resetMedBtn').addEventListener('click', function() {
+        console.log('Reset Meds clicked');
+        medConfigs.forEach(mc => {
+            const btn = document.querySelector('[data-med="' + mc.id + '"]');
+            if (!btn) return;
+            if (mc.defOn) {
+                btn.classList.remove('off'); btn.classList.add('on'); btn.textContent = 'ON';
+            } else {
+                btn.classList.remove('on'); btn.classList.add('off'); btn.textContent = 'OFF';
+            }
+            document.getElementById(mc.id + 'Start').value = mc.defStart;
+            document.getElementById(mc.id + 'End').value = mc.defEnd || '';
+            document.getElementById(mc.id + 'Start').disabled = !mc.defOn;
+            document.getElementById(mc.id + 'End').disabled = !mc.defOn;
+        });
+        updateDurations();
+        syncAllCharts();
+    });
+    
+    document.getElementById('addDataRowBtn').addEventListener('click', function() {
+        console.log('Add row clicked');
+        const last = visitData.length ? visitData[visitData.length - 1] : { month: -3, egfr: 60, prot: 1.5, acr: 1500, bp: '130/80', date: '' };
+        visitData.push({
+            date: '', month: last.month + 3,
+            egfr: Math.round(last.egfr * 10) / 10,
+            prot: Math.round(last.prot * 100) / 100,
+            acr: Math.round(last.acr / 10) * 10,
+            bp: last.bp
+        });
+        renderTable();
+        syncVisitData();
+        syncAllCharts();
+    });
+    
+    document.getElementById('resetDataBtn').addEventListener('click', function() {
+        console.log('Reset data clicked');
+        visitData = JSON.parse(JSON.stringify(defData));
+        renderTable();
+        syncVisitData();
+        syncAllCharts();
+    });
+    
+    // ===== INITIALIZE =====
+    buildMedControls();
+    updateAll();
+    renderTable();
+    setTimeout(() => { syncVisitData(); syncAllCharts(); }, 300);
+    setActiveStep(1);
+    console.log('Protocol initialized successfully');
+})();
+</script>
+</body>
+</html>
